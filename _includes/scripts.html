@@ -2,3 +2,33 @@
 
 {% include analytics.html %}
 {% include /comments-providers/scripts.html %}
+
+<script>
+(function () {
+  const sequence = '↑↑↓↓←→←→baba';
+  const arrows = { ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→' };
+  let prefix = '';
+  let lastKey = 0;
+
+  window.addEventListener('blur', () => { prefix = ''; });
+  window.addEventListener('keydown', (event) => {
+    const target = event.target;
+    if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.altKey || event.metaKey ||
+        target.isContentEditable || target.closest?.('input, textarea, select, [role="textbox"]')) {
+      prefix = '';
+      return;
+    }
+    if (event.repeat || event.key === 'Shift') return;
+    if (event.timeStamp - lastKey > 3000) prefix = '';
+    lastKey = event.timeStamp;
+    const letter = event.key.toLowerCase();
+    const key = arrows[event.key] || (letter === 'a' || letter === 'b' ? letter : '');
+    prefix = key ? prefix + key : '';
+    while (prefix && !sequence.startsWith(prefix)) prefix = prefix.slice(1);
+    if (prefix === sequence) {
+      prefix = '';
+      window.location.assign('/plants_vs_Zombies/');
+    }
+  });
+})();
+</script>
