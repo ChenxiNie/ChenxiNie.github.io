@@ -5,7 +5,11 @@
 
 <script>
 (function () {
-  const sequence = '↑↑↓↓←→←→baba';
+  const games = {
+    '↑↑↓↓←→←→baba': '/plants_vs_Zombies/',
+    '↑↑↓↓←→←→abab': '/plants_vs_Zombies/hammer/'
+  };
+  const sequences = Object.keys(games);
   const arrows = { ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→' };
   let prefix = '';
   let lastKey = 0;
@@ -24,11 +28,103 @@
     const letter = event.key.toLowerCase();
     const key = arrows[event.key] || (letter === 'a' || letter === 'b' ? letter : '');
     prefix = key ? prefix + key : '';
-    while (prefix && !sequence.startsWith(prefix)) prefix = prefix.slice(1);
-    if (prefix === sequence) {
+    while (prefix && !sequences.some(code => code.startsWith(prefix))) prefix = prefix.slice(1);
+    const destination = games[prefix];
+    if (destination) {
       prefix = '';
-      window.location.assign('/plants_vs_Zombies/');
+      window.location.assign(destination);
     }
   });
 })();
 </script>
+
+{% if page.url == "/" %}
+<style>
+  img.author__avatar { touch-action: manipulation; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+  #yard-games { position:fixed; margin:auto; inset:0; color:#351e35; background:#fff6de; border:3px solid #401b2c; border-radius:24px; padding:0; width:min(90vw,380px); max-height:90vh; box-shadow:0 6px #421d31,0 16px 70px #10072277; font:700 16px/1.35 system-ui,sans-serif; }
+  #yard-games::backdrop { background:#1510299e; backdrop-filter:blur(4px); }
+  #yard-games section { padding:21px; }
+  #yard-games header { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; }
+  #yard-games strong { font-size:22px; color:#532131; }
+  #yard-games button { cursor:pointer; padding:0; border-radius:50%; width:40px; height:40px; background:#ffe5a0; border:2px solid #622832; color:#622832; font:bold 26px/1 system-ui,sans-serif; }
+  #yard-games a { display:flex; gap:14px; align-items:center; margin-top:12px; padding:12px; border-radius:16px; text-decoration:none; font-size:19px; color:#fff; background:#255347; box-shadow:inset 0 -4px #0002; }
+  #yard-games a:last-child { background:#9e3131; }
+  #yard-games small { display:block; font-size:13px; font-weight:500; margin-top:4px; color:#fff2c7; }
+  #yard-games i { width:64px; height:64px; display:block; border-radius:13px; background:#b9e556 url(/plants_vs_Zombies/assets/squash.webp) left top/285px auto no-repeat; }
+  #yard-games a:last-child i { background:#ffbe50 url(/plants_vs_Zombies/hammer/mallet.svg) center/84% auto no-repeat; }
+  #yard-games a::after { content:'›'; margin-left:auto; margin-right:4px; font-size:28px; color:#ffdb8d; }
+</style>
+<dialog id="yard-games" lang="zh-CN" aria-labelledby="yard-title">
+  <section>
+    <header><strong id="yard-title">🥟 倭瓜游戏厅</strong><button type="button" aria-label="关闭">×</button></header>
+    <a href="/plants_vs_Zombies/"><i></i><span>倭瓜来袭！<small>布置植物，守住小院</small></span></a>
+    <a href="/plants_vs_Zombies/hammer/"><i></i><span>一锤爆瓜！<small>挥动气锤，守住饺子</small></span></a>
+  </section>
+</dialog>
+<script>
+(function () {
+  const avatar = document.querySelector('img.author__avatar');
+  const menu = document.getElementById('yard-games');
+  if (!avatar || !menu.showModal) return;
+  let taps = [];
+  let player;
+  let closeGame;
+  const mobile = matchMedia('(pointer: coarse)');
+  const homeTitle = document.title;
+  function leaveGame() {
+    if (!closeGame) return;
+    closeGame();
+    closeGame = null;
+    document.title = homeTitle;
+    avatar.focus({preventScroll:true});
+  }
+  function play(landscape, title) {
+    document.title = title;
+    closeGame = landscape(location.href, title, () => history.back());
+  }
+  menu.querySelectorAll('a').forEach(link => link.addEventListener('click', async event => {
+    if (!mobile.matches || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    event.preventDefault();
+    const {landscape} = await player || {};
+    if (!landscape) return location.assign(link.href);
+    if (!menu.open) return;
+    menu.close();
+    const title = link.querySelector('span').firstChild.textContent;
+    history.pushState({yardGame:title}, '', link.href);
+    play(landscape, title);
+  }));
+  window.addEventListener('popstate', async event => {
+    leaveGame();
+    if (event.state?.yardGame) {
+      const {landscape} = await player || {};
+      if (!landscape) return location.reload();
+      menu.close();
+      play(landscape, event.state.yardGame);
+    }
+  });
+  function openGames() {
+    taps = [];
+    if (mobile.matches) player = import('/plants_vs_Zombies/landscape.js').catch(() => null);
+    if (!menu.open) menu.showModal();
+  }
+  avatar.tabIndex = 0;
+  avatar.setAttribute('role', 'button');
+  avatar.setAttribute('aria-haspopup', 'dialog');
+  avatar.setAttribute('aria-label', avatar.alt + ' — tap three times for games');
+  avatar.addEventListener('keydown', function (event) {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      openGames();
+    }
+  });
+  avatar.addEventListener('click', function (event) {
+    taps = taps.filter(time => event.timeStamp - time < 1500);
+    taps.push(event.timeStamp);
+    if (taps.length === 3 || event.detail === 0) openGames();
+  });
+  menu.querySelector('button').onclick = () => menu.close();
+  menu.addEventListener('click', event => { if (event.target === menu) menu.close(); });
+  window.addEventListener('pagehide', () => { taps = []; menu.close(); });
+})();
+</script>
+{% endif %}
